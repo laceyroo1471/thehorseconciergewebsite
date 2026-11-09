@@ -6818,6 +6818,20 @@
     font-size: 0.78rem;
     color: var(--text-dim);
   }
+  .weigh-answers__photo {
+    display: block;
+    width: auto;
+    max-width: 100%;
+    max-height: 280px;
+    margin-top: 8px;
+    border: 1px solid rgba(var(--gold-rgb), 0.18);
+    border-radius: 2px;
+  }
+  .weigh-answers__source {
+    display: inline-block;
+    margin-top: 4px;
+    color: var(--gold);
+  }
   .weigh-answers__official {
     color: var(--gold);
     font-weight: 600;

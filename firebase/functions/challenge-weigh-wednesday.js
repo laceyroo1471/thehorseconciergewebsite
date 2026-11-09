@@ -21,6 +21,8 @@
  * tongue weight, and hitch percentage. Closes Nov 8, 2026 8:00 PM ET.
  * Week 11 (weigh-wednesday-w11): OG kit weight, evacuation water, hay-fire range,
  * floodwater depth, and theoretical pulley force. Closes Nov 15, 2026 8:00 PM ET.
+ * Week 12 (weigh-wednesday-w12): Care With Intention. Five choice questions.
+ * Closes Nov 22, 2026 8:00 PM ET. Places 1–9 award 9 down to 1 bonus points.
  *
  * Score: lowest average % difference. Tie-break: earlier submittedAt.
  * Sunday 8:00 p.m. Eastern scores any closed, unscored contest with actuals.
@@ -206,6 +208,24 @@ var CONTESTS = {
     title: "What's It Weigh Wednesday",
     tieBreak: 'worstThenEarlier',
     itemIds: ['ogKit', 'waterWeight', 'hayFire', 'floodDepth', 'pulleyForce'],
+  },
+  'weigh-wednesday-w12': {
+    contestId: 'weigh-wednesday-w12',
+    weekNumber: 12,
+    closeMs: Date.parse('2026-11-22T20:00:00-05:00'),
+    unit: 'exact',
+    itemUnits: {
+      kitWeight: 'exact',
+      frontLegs: 'exact',
+      haySample: 'exact',
+      dryMatter: 'exact',
+      sweatLoss: 'exact',
+    },
+    field: 'weighWednesdayW12',
+    placePrefix: 'week12-weigh-place-',
+    title: "What's It Weigh Wednesday",
+    tieBreak: 'worstThenEarlier',
+    itemIds: ['kitWeight', 'frontLegs', 'haySample', 'dryMatter', 'sweatLoss'],
   },
 };
 
@@ -446,29 +466,32 @@ async function scoreContest(contestId, opts) {
   var regs = await db().collection('challengeRegistrations').where('challengeId', '==', CHALLENGE_ID).get();
   var ranked = collectEntries(spec, regs.docs || [], contest.actuals);
   var awarded = [];
+  var awardPoints = spec.awardPoints !== false;
 
-  for (var i = 0; i < ranked.length && i < 9; i++) {
-    var place = i + 1;
-    var action = placeAction(spec, place);
-    if (!action) {
-      console.warn('weigh wednesday missing catalog action', spec.placePrefix + place);
-      continue;
+  if (awardPoints) {
+    for (var i = 0; i < ranked.length && i < 9; i++) {
+      var place = i + 1;
+      var action = placeAction(spec, place);
+      if (!action) {
+        console.warn('weigh wednesday missing catalog action', spec.placePrefix + place);
+        continue;
+      }
+      var result = await scoring.awardManual(ranked[i].userId, action, {
+        points: action.points,
+        skipLeaderboard: true,
+        note: spec.title + ' place ' + place + ' (avg % diff ' + ranked[i].avgPct.toFixed(3) + ')',
+        earnedAtMs: Math.min(now, spec.closeMs),
+      });
+      awarded.push({
+        place: place,
+        userId: ranked[i].userId,
+        displayName: ranked[i].displayName,
+        avgPct: ranked[i].avgPct,
+        points: action.points,
+        awarded: !!result.awarded,
+        reason: result.reason || null,
+      });
     }
-    var result = await scoring.awardManual(ranked[i].userId, action, {
-      points: action.points,
-      skipLeaderboard: true,
-      note: spec.title + ' place ' + place + ' (avg % diff ' + ranked[i].avgPct.toFixed(3) + ')',
-      earnedAtMs: Math.min(now, spec.closeMs),
-    });
-    awarded.push({
-      place: place,
-      userId: ranked[i].userId,
-      displayName: ranked[i].displayName,
-      avgPct: ranked[i].avgPct,
-      points: action.points,
-      awarded: !!result.awarded,
-      reason: result.reason || null,
-    });
   }
 
   var results = ranked.map(function (row, idx) {
@@ -478,7 +501,7 @@ async function scoreContest(contestId, opts) {
       displayName: row.displayName,
       avgPct: row.avgPct,
       submittedAt: row.submittedAt,
-      points: idx < 9 ? 9 - idx : 0,
+      points: awardPoints && idx < 9 ? 9 - idx : 0,
     };
   });
 
